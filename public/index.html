@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Distributed Key-Value Store Visualizer</title>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500&family=Outfit:wght@300;400;600;700&display=swap" rel="stylesheet">
+  <!-- Stylesheet -->
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- Top Decorative Gradient Glows -->
+  <div class="glow-bg glow-1"></div>
+  <div class="glow-bg glow-2"></div>
+
+  <div class="container">
+    <header class="app-header">
+      <div class="header-logo">
+        <span class="pulse-dot"></span>
+        <h1>Distributed Key-Value Store Visualizer</h1>
+      </div>
+      <p class="subtitle">An interactive simulator demonstrating Consistent Hashing, Replication, Node Failures, and LRU Caching.</p>
+    </header>
+
+    <div class="dashboard-grid">
+      <!-- COLUMN 1: CONTROLS & OPERATIONS -->
+      <section class="panel glass-panel" id="controls-panel">
+        <h2 class="panel-title">System Settings & Controls</h2>
+        
+        <!-- Cluster Params -->
+        <div class="settings-group">
+          <h3>Cluster Configuration</h3>
+          <div class="input-row">
+            <div class="input-field">
+              <label for="input-vnodes">Virtual Nodes / Physical Node</label>
+              <input type="number" id="input-vnodes" value="10" min="1" max="50">
+            </div>
+            <div class="input-field">
+              <label for="input-replicas">Replication Factor (R)</label>
+              <input type="number" id="input-replicas" value="2" min="1" max="5">
+            </div>
+          </div>
+          <button id="btn-apply-config" class="btn btn-secondary">Reinitialize Cluster</button>
+        </div>
+
+        <!-- Client Interface -->
+        <div class="settings-group">
+          <h3>Client Operations (Transparency)</h3>
+          <div class="client-op-box">
+            <div class="input-field">
+              <label for="input-key">Key</label>
+              <input type="text" id="input-key" placeholder="e.g. user:101">
+            </div>
+            <div class="input-field">
+              <label for="input-val">Value (JSON)</label>
+              <input type="text" id="input-val" placeholder='e.g. {"name": "Alice"}'>
+            </div>
+            <div class="btn-group">
+              <button id="btn-put" class="btn btn-primary">PUT (Write)</button>
+              <button id="btn-get" class="btn btn-accent">GET (Read)</button>
+            </div>
+          </div>
+
+          <!-- Quick Seed -->
+          <div class="seed-section">
+            <h4>Experimental Data Seeds</h4>
+            <div class="seed-buttons">
+              <button class="seed-btn" data-key="user:101" data-val='{"name": "Alice"}'>user:101 (Alice)</button>
+              <button class="seed-btn" data-key="user:102" data-val='{"name": "Bob"}'>user:102 (Bob)</button>
+              <button class="seed-btn" data-key="user:103" data-val='{"name": "Charlie"}'>user:103 (Charlie)</button>
+              <button class="seed-btn" data-key="user:104" data-val='{"name": "Diana"}'>user:104 (Diana)</button>
+              <button class="seed-btn" data-key="user:105" data-val='{"name": "Eve"}'>user:105 (Eve)</button>
+              <button class="seed-btn" data-key="user:106" data-val='{"name": "Frank"}'>user:106 (Frank)</button>
+            </div>
+            <button id="btn-seed-all" class="btn btn-outline btn-sm">Seed All 6 Keys</button>
+          </div>
+        </div>
+
+        <!-- Node Operations -->
+        <div class="settings-group">
+          <h3>Node Topology Actions</h3>
+          <div class="input-field">
+            <label for="input-node-name">Node Name</label>
+            <input type="text" id="input-node-name" placeholder="e.g. Node-4">
+          </div>
+          <div class="btn-group">
+            <button id="btn-add-node" class="btn btn-secondary">Join Node</button>
+            <button id="btn-remove-node" class="btn btn-danger">Leave Node</button>
+          </div>
+
+          <h4>Active Cluster Nodes (Toggle Status)</h4>
+          <div id="nodes-list-toggles" class="nodes-list-toggles">
+            <!-- Dynamic toggles: Fail / Recover -->
+          </div>
+        </div>
+      </section>
+
+
+      <!-- COLUMN 2: VISUALIZATION (ROUTING & TOPOLOGY) -->
+      <section class="panel glass-panel routing-panel" id="viz-panel">
+        <div class="panel-header-inline">
+          <h2 class="panel-title">Live Key Routing & Mapping</h2>
+          <div class="cluster-summary-stats">
+            <span class="stat-badge">Nodes: <strong id="stat-active-nodes">0</strong></span>
+            <span class="stat-badge">Keys: <strong id="stat-total-keys">0</strong></span>
+          </div>
+        </div>
+        
+        <!-- Live Request Route Steps -->
+        <div class="viz-sub-section">
+          <h3>Last Operation Route Path (Transparency)</h3>
+          <div id="route-visualizer" class="route-visualizer">
+            <p class="empty-msg">Perform a GET or PUT operation to view real-time request routing step-by-step.</p>
+          </div>
+        </div>
+
+        <!-- Key Placement Table -->
+        <div class="viz-sub-section flex-grow">
+          <h3>Key Allocation Map (Consistent Hashing)</h3>
+          <div class="table-wrapper">
+            <table class="keys-mapping-table" id="keys-mapping-table">
+              <thead>
+                <tr>
+                  <th>Key</th>
+                  <th>Hash (Dec)</th>
+                  <th>Primary Node</th>
+                  <th>Replica Nodes</th>
+                  <th>Location Status</th>
+                </tr>
+              </thead>
+              <tbody id="keys-mapping-body">
+                <!-- Dynamic key assignments -->
+              </tbody>
+            </table>
+          </div>
+          <p class="helper-text">Observe how keys map to nodes. When adding/removing nodes, notice that only keys affected by the change are migrated (minimal data movement).</p>
+        </div>
+      </section>
+
+
+      <!-- COLUMN 3: LIVE STATS & EVENT LOGS -->
+      <div class="stats-logs-col">
+        <!-- LRU Cache Stats -->
+        <section class="panel glass-panel small-panel">
+          <h2 class="panel-title">LRU Cache State (Coordinator Edge)</h2>
+          <div class="cache-grid">
+            <div class="cache-stat-box">
+              <div class="stat-num" id="cache-hit-rate">0%</div>
+              <div class="stat-label">Hit Rate</div>
+            </div>
+            <div class="cache-details">
+              <div>Hits/Misses: <span id="cache-hits-misses">0 / 0</span></div>
+              <div>Capacity: <span id="cache-capacity-val">0 / 3</span></div>
+            </div>
+          </div>
+          <h4>Active Cache Entries (ordered MRU to LRU)</h4>
+          <div id="cache-entries-list" class="cache-entries-list">
+            <p class="empty-msg">Cache is currently empty.</p>
+          </div>
+        </section>
+
+        <!-- Node Storage Stats -->
+        <section class="panel glass-panel small-panel flex-grow">
+          <h2 class="panel-title">Node Storage Details</h2>
+          <div id="nodes-storage-container" class="nodes-storage-container">
+            <!-- Dynamic list of nodes and keys stored on each -->
+          </div>
+        </section>
+
+        <!-- Live Terminal Event Log -->
+        <section class="panel glass-panel terminal-panel">
+          <div class="panel-header-inline">
+            <h2 class="panel-title">System Event Logger</h2>
+            <button id="btn-clear-logs" class="btn btn-outline btn-xs">Clear</button>
+          </div>
+          <div class="terminal-log" id="terminal-log">
+            <!-- Log entries -->
+            <div class="log-entry system">[SYSTEM] Simulator initialized. Ready for operations.</div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <!-- JavaScript module -->
+  <script type="module" src="client.js"></script>
+</body>
+</html>

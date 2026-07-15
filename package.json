@@ -1,0 +1,22 @@
+{
+  "name": "distributed-kv-store-simulator",
+  "version": "1.0.0",
+  "description": "Simulation of a distributed key-value storage system with consistent hashing, LRU cache, node failure, and visualizer.",
+  "main": "server.js",
+  "type": "module",
+  "scripts": {
+    "start": "node server.js",
+    "cli": "node src/cli.js"
+  },
+  "keywords": [
+    "distributed-systems",
+    "consistent-hashing",
+    "lru-cache",
+    "simulation"
+  ],
+  "author": "Antigravity",
+  "license": "ISC",
+  "dependencies": {
+    "express": "^4.19.2"
+  }
+}
